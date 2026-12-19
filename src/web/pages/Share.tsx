@@ -4,7 +4,7 @@ import { get } from '../lib/api';
 import { applyTheme, type ThemePref } from '../lib/app';
 import { DocView } from '../components/DocView';
 import { ProjectNav, sortItems } from '../components/ProjectNav';
-import { Logo } from '../components/Shell';
+import { Logo, ThemeSwitch } from '../components/Shell';
 import { scopedCss } from './Project';
 
 export const Share = () => {
@@ -18,7 +18,7 @@ export const Share = () => {
   }, [token]);
 
   useEffect(() => {
-    if (data?.project.theme_mode === 'light' || data?.project.theme_mode === 'dark') applyTheme(data.project.theme_mode);
+    if (data?.project.theme_mode === 'light' || data?.project.theme_mode === 'dark') applyTheme(data.project.theme_mode, false);
   }, [data]);
 
   const items = data?.items ?? [];
@@ -45,19 +45,18 @@ export const Share = () => {
           <Logo /> {data.project.name}
         </span>
         <div className="grow" />
-        <select value={pref} onChange={(e) => (setPref(e.target.value as ThemePref), applyTheme(e.target.value as ThemePref))} aria-label="Theme" style={{ width: 'auto' }}>
-          <option value="system">System</option>
-          <option value="light">Light</option>
-          <option value="dark">Dark</option>
-        </select>
+        <ThemeSwitch value={pref} onChange={(t) => (setPref(t), applyTheme(t))} />
         <Link className="btn btn-sm" to="/login">
           Sign in
         </Link>
       </header>
-      <div className="docs project-theme">
+      <div className="project-theme">
         <style>{scopedCss(data.project.theme_css)}</style>
-        <ProjectNav project={nav} current={page?.slug ?? ''} canWrite={false} canManage={false} prefix="/share" />
+        {data.project.has_banner && <div className="hero" style={{ backgroundImage: `url(/api/public/${token}/banner)` }} />}
+      <div className="docs">
+        <ProjectNav project={nav} current={page?.slug ?? ''} canWrite={false} canManage={false} prefix="/share" logoUrl={data.project.has_logo ? `/api/public/${token}/logo` : undefined} repoUrl={data.project.repo_url} />
         {page ? <DocView key={page.id} base={`/share/${token}`} content={page.content ?? ''} canProxy={false} /> : <div className="main">This project has no pages yet.</div>}
+      </div>
       </div>
     </>
   );

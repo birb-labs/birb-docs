@@ -66,6 +66,9 @@ export interface Project {
   theme_mode: string;
   share_token: string | null;
   archived: number;
+  repo_url: string;
+  has_logo: boolean;
+  has_banner: boolean;
   updated_at: number;
   items: Item[];
   can: { write: boolean; manage: boolean };

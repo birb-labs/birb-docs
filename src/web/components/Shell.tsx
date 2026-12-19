@@ -3,6 +3,8 @@ import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { get, post, RANK } from '../lib/api';
 import { useApp } from '../lib/app';
 import { Avatar, Menu } from './ui';
+import { Logout, Monitor, Moon, Search as SearchIcon, Shield, Sun, User as UserIcon } from './icons';
+import type { ThemePref } from '../lib/app';
 
 export const Logo = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -59,6 +61,16 @@ const Search = ({ onClose }: { onClose: () => void }) => {
   );
 };
 
+export const ThemeSwitch = ({ value, onChange }: { value: ThemePref; onChange: (t: ThemePref) => void }) => (
+  <div className="seg" role="radiogroup" aria-label="Theme">
+    {([['system', Monitor, 'System'], ['light', Sun, 'Light'], ['dark', Moon, 'Dark']] as const).map(([k, Icon, label]) => (
+      <button key={k} className={value === k ? 'on' : ''} onClick={() => onChange(k)} role="radio" aria-checked={value === k} aria-label={label} title={label}>
+        <Icon size={15} />
+      </button>
+    ))}
+  </div>
+);
+
 export const Shell = () => {
   const { me, theme, setTheme, refreshMe } = useApp();
   const nav = useNavigate();
@@ -77,6 +89,21 @@ export const Shell = () => {
   useEffect(() => {
     if (me?.user.must_change_password && !loc.pathname.startsWith('/profile')) nav('/profile?force=1', { replace: true });
   }, [me?.user.must_change_password, loc.pathname, nav]);
+  useEffect(() => {
+    const mark = () => {
+      document.querySelectorAll<HTMLElement>('input:not([type=password]):not([data-bwignore]), textarea:not([data-bwignore])').forEach((el) => {
+        if (el.closest('[data-allow-autofill]')) return;
+        el.setAttribute('data-bwignore', 'true');
+        el.setAttribute('data-lpignore', 'true');
+        el.setAttribute('data-1p-ignore', 'true');
+        el.setAttribute('autocomplete', 'off');
+      });
+    };
+    mark();
+    const obs = new MutationObserver(mark);
+    obs.observe(document.body, { childList: true, subtree: true });
+    return () => obs.disconnect();
+  }, []);
   if (!me) return null;
   const u = me.user;
   const logout = async () => {
@@ -92,20 +119,16 @@ export const Shell = () => {
         </Link>
         <div className="grow" />
         <button className="btn" onClick={() => setSearching(true)} aria-label="Search">
-          Search <span className="muted">Ctrl K</span>
+          <SearchIcon size={14} /> Search <span className="muted">Ctrl K</span>
         </button>
-        <select value={theme} onChange={(e) => setTheme(e.target.value as any)} aria-label="Theme" style={{ width: 'auto' }}>
-          <option value="system">System</option>
-          <option value="light">Light</option>
-          <option value="dark">Dark</option>
-        </select>
+        <ThemeSwitch value={theme} onChange={setTheme} />
         <Menu trigger={<><Avatar user={u} /> {u.display_name || u.username}</>}>
           {(close) => (
             <>
-              <Link to="/profile" onClick={close}>Profile and security</Link>
-              {RANK[u.role] >= RANK.admin && <Link to="/admin" onClick={close}>Administration</Link>}
+              <Link to="/profile" onClick={close}><UserIcon size={15} /> Profile and security</Link>
+              {RANK[u.role] >= RANK.admin && <Link to="/admin" onClick={close}><Shield size={15} /> Administration</Link>}
               <hr />
-              <button onClick={logout}>Sign out</button>
+              <button onClick={logout}><Logout size={15} /> Sign out</button>
             </>
           )}
         </Menu>

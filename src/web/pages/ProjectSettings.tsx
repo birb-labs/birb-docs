@@ -4,6 +4,9 @@ import { useApp } from '../lib/app';
 import { RANK } from '../lib/api';
 import { Alert, confirmBox, Field, useAsync } from '../components/ui';
 import { CodeEditor } from '../components/CodeEditor';
+import { resizeImage } from '../lib/image';
+import { Archive, History as HistoryIcon, Image as ImageIcon, Palette, Settings, Share, Template, Trash } from '../components/icons';
+import { useRef } from 'react';
 
 const THEME_SAMPLE = `/* Variables available inside a project: --accent, --accent-soft, --bg, --bg-subtle, --fg, --fg-muted, --border, --code-bg */
 --accent: #5b5bd6;
@@ -23,9 +26,9 @@ export const ProjectSettings = ({ project, reload, onDeleted }: { project: Proje
       <div className="main-inner" style={{ maxWidth: 820 }}>
         <h1 style={{ marginTop: 0 }}>Project settings</h1>
         <div className="tabs">
-          {(['general', 'theme', 'sharing', 'templates', 'history'] as Tab[]).map((t) => (
+          {([['general', Settings], ['theme', Palette], ['sharing', Share], ['templates', Template], ['history', HistoryIcon]] as [Tab, typeof Settings][]).map(([t, Icon]) => (
             <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>
-              {t[0].toUpperCase() + t.slice(1)}
+              <Icon size={15} /> {t[0].toUpperCase() + t.slice(1)}
             </button>
           ))}
         </div>
@@ -46,6 +49,7 @@ const General = ({ project, reload, onDeleted, meta }: { project: Project; reloa
   const [group, setGroup] = useState(project.group_id ?? '');
   const [cats, setCats] = useState(project.category_ids);
   const [archived, setArchived] = useState(!!project.archived);
+  const [repo, setRepo] = useState(project.repo_url ?? '');
   const [saved, setSaved] = useState(false);
   const { busy, error, run } = useAsync();
   return (
@@ -60,6 +64,10 @@ const General = ({ project, reload, onDeleted, meta }: { project: Project; reloa
       <Field label="Address">
         <input value={slug} onChange={(e) => setSlug(e.target.value)} />
       </Field>
+      <Field label="Repository link (https://)">
+        <input value={repo} onChange={(e) => setRepo(e.target.value)} placeholder="https://github.com/birb-labs/project" />
+      </Field>
+      <Media project={project} reload={reload} />
       <Field label="Group">
         <select value={group} onChange={(e) => setGroup(e.target.value)}>
           <option value="">No group</option>
@@ -79,7 +87,7 @@ const General = ({ project, reload, onDeleted, meta }: { project: Project; reloa
         ))}
       </div>
       <label className="row" style={{ marginBottom: 16 }}>
-        <input type="checkbox" checked={archived} onChange={(e) => setArchived(e.target.checked)} /> Archived
+        <input type="checkbox" checked={archived} onChange={(e) => setArchived(e.target.checked)} /> <Archive size={14} /> Archived
       </label>
       <div className="row">
         <button
@@ -87,7 +95,7 @@ const General = ({ project, reload, onDeleted, meta }: { project: Project; reloa
           disabled={busy}
           onClick={() =>
             run(async () => {
-              await patch(`/projects/${project.id}`, { name, description, slug, group_id: group || null, category_ids: cats, archived: archived ? 1 : 0 });
+              await patch(`/projects/${project.id}`, { name, description, slug, repo_url: repo, group_id: group || null, category_ids: cats, archived: archived ? 1 : 0 });
               setSaved(true);
               await reload();
               if (slug !== project.slug) location.replace(`/p/${slug}/-/settings`);
@@ -102,7 +110,7 @@ const General = ({ project, reload, onDeleted, meta }: { project: Project; reloa
           className="btn btn-danger"
           onClick={() => confirmBox(`Delete the project "${project.name}" with all pages and history? This cannot be undone.`) && run(async () => (await del(`/projects/${project.id}`), onDeleted()))}
         >
-          Delete project
+          <Trash size={14} /> Delete project
         </button>
       </div>
     </>
@@ -266,5 +274,57 @@ const Timeline = ({ project, reload }: { project: Project; reload: () => Promise
         </tbody>
       </table>
     </>
+  );
+};
+
+const Media = ({ project, reload }: { project: Project; reload: () => Promise<void> }) => {
+  const logo = useRef<HTMLInputElement>(null);
+  const banner = useRef<HTMLInputElement>(null);
+  const { busy, error, run } = useAsync();
+  const v = project.updated_at;
+  const pick = (key: 'logo' | 'banner', w: number, h: number) => (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0];
+    e.target.value = '';
+    if (f) run(async () => (await patch(`/projects/${project.id}`, { [key]: await resizeImage(f, w, h) }), await reload()));
+  };
+  return (
+    <div style={{ marginBottom: 16 }}>
+      <Alert>{error}</Alert>
+      <div className="media-row">
+        {project.has_logo ? <img className="thumb" src={`/api/projects/${project.id}/logo?v=${v}`} alt="" /> : <span className="thumb logo-fallback" style={{ width: 72, height: 72, fontSize: 28 }}>{project.name[0]?.toUpperCase()}</span>}
+        <div>
+          <b>Logo</b>
+          <div className="row" style={{ marginTop: 6 }}>
+            <input ref={logo} type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden onChange={pick('logo', 192, 192)} />
+            <button className="btn btn-sm" disabled={busy} onClick={() => logo.current?.click()}>
+              <ImageIcon size={14} /> Choose image
+            </button>
+            {project.has_logo && (
+              <button className="btn btn-sm btn-danger" disabled={busy} onClick={() => run(async () => (await patch(`/projects/${project.id}`, { logo: null }), await reload()))}>
+                Remove
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+      <div className="media-row">
+        {project.has_banner ? <img className="thumb wide" src={`/api/projects/${project.id}/banner?v=${v}`} alt="" /> : <span className="thumb wide" />}
+        <div>
+          <b>Banner</b>
+          <div className="muted" style={{ fontSize: 12 }}>Shown on the project card and above the documentation.</div>
+          <div className="row" style={{ marginTop: 6 }}>
+            <input ref={banner} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={pick('banner', 1200, 600)} />
+            <button className="btn btn-sm" disabled={busy} onClick={() => banner.current?.click()}>
+              <ImageIcon size={14} /> Choose image
+            </button>
+            {project.has_banner && (
+              <button className="btn btn-sm btn-danger" disabled={busy} onClick={() => run(async () => (await patch(`/projects/${project.id}`, { banner: null }), await reload()))}>
+                Remove
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
   );
 };

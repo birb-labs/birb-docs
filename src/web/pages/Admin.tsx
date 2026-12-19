@@ -4,21 +4,22 @@ import { ago, del, get, patch, post, put, RANK } from '../lib/api';
 import { useApp } from '../lib/app';
 import { Alert, Avatar, confirmBox, Field, Modal, useAsync } from '../components/ui';
 import { CodeEditor } from '../components/CodeEditor';
+import { FolderTree, Settings, Tag, Template, Users as UsersIcon, User as UserIcon, Folder, Plus } from '../components/icons';
 
 const Tabs = () => {
   const loc = useLocation();
-  const items: [string, string][] = [
-    ['/admin', 'Users'],
-    ['/admin/groups', 'User groups'],
-    ['/admin/organization', 'Project groups and categories'],
-    ['/admin/templates', 'Templates'],
-    ['/admin/settings', 'Site settings'],
+  const items: [string, string, typeof Settings][] = [
+    ['/admin', 'Users', UserIcon],
+    ['/admin/groups', 'User groups', UsersIcon],
+    ['/admin/organization', 'Project groups and categories', FolderTree],
+    ['/admin/templates', 'Templates', Template],
+    ['/admin/settings', 'Site settings', Settings],
   ];
   return (
     <div className="tabs">
-      {items.map(([to, label]) => (
+      {items.map(([to, label, Icon]) => (
         <Link key={to} to={to} className={loc.pathname === to ? 'on' : ''}>
-          {label}
+          <Icon size={15} /> {label}
         </Link>
       ))}
     </div>
@@ -122,7 +123,7 @@ const Users = () => {
       <div className="row" style={{ marginBottom: 14 }}>
         <span className="grow muted">{users.length} users</span>
         <button className="btn btn-primary" onClick={() => setCreating(true)}>
-          Add user
+          <Plus size={14} /> Add user
         </button>
       </div>
       <Alert>{error}</Alert>
@@ -361,6 +362,7 @@ const Organization = () => {
       .map((g) => (
         <div key={g.id}>
           <div className="row" style={{ paddingLeft: depth * 20, marginBottom: 6 }}>
+            <Folder size={15} />
             <span className="grow">{g.name}</span>
             <button
               className="btn btn-sm"
@@ -383,7 +385,7 @@ const Organization = () => {
       <Alert>{error}</Alert>
       <div className="dash" style={{ gridTemplateColumns: '1fr 1fr' }}>
         <section>
-          <h3>Project groups</h3>
+          <h3 className="row"><FolderTree size={17} /> Project groups</h3>
           {tree(null)}
           <div className="row" style={{ marginTop: 14 }}>
             <input placeholder="Group name" value={name} onChange={(e) => setName(e.target.value)} style={{ maxWidth: 200 }} />
@@ -401,7 +403,7 @@ const Organization = () => {
           </div>
         </section>
         <section>
-          <h3>Categories</h3>
+          <h3 className="row"><Tag size={17} /> Categories</h3>
           {meta.categories.map((c) => (
             <div className="row" key={c.id} style={{ marginBottom: 6 }}>
               <span className="dot" style={{ ['--c' as any]: c.color }} />

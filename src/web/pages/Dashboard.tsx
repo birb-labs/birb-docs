@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { ago, post, RANK } from '../lib/api';
 import { useApp } from '../lib/app';
 import { Alert, Field, Modal, useAsync } from '../components/ui';
+import { Archive, Book, Folder, FolderTree, Github, Grid, Lock, Plus, Search, Tag, Link as LinkIcon, Settings } from '../components/icons';
 
 const NewProject = ({ onClose }: { onClose: () => void }) => {
   const { meta, refresh } = useApp();
@@ -102,7 +103,7 @@ export const Dashboard = () => {
       .map((g) => (
         <div key={g.id}>
           <button className={`tree-item${group === g.id ? ' on' : ''}`} style={{ paddingLeft: 8 + depth * 14 }} onClick={() => setGroup(group === g.id ? null : g.id)}>
-            {g.name}
+            <Folder size={14} /> {g.name}
           </button>
           {renderTree(g.id, depth + 1)}
         </div>
@@ -117,26 +118,32 @@ export const Dashboard = () => {
         </div>
         {me && RANK[me.user.role] >= RANK.admin && (
           <button className="btn btn-primary" onClick={() => setCreating(true)}>
-            New project
+            <Plus size={14} /> New project
           </button>
         )}
       </div>
       <div className="dash">
         <aside className="filters">
-          <h4>Search</h4>
+          <h4>
+            <Search size={13} /> Search
+          </h4>
           <input type="search" placeholder="Filter projects" value={q} onChange={(e) => setQ(e.target.value)} />
           {meta.groups.length > 0 && (
             <>
-              <h4>Groups</h4>
+              <h4>
+                <FolderTree size={13} /> Groups
+              </h4>
               <button className={`tree-item${group === null ? ' on' : ''}`} onClick={() => setGroup(null)}>
-                All projects
+                <Grid size={14} /> All projects
               </button>
               {renderTree(null)}
             </>
           )}
           {meta.categories.length > 0 && (
             <>
-              <h4>Categories</h4>
+              <h4>
+                <Tag size={13} /> Categories
+              </h4>
               <div className="chips">
                 {meta.categories.map((c) => (
                   <button key={c.id} className={`chip${cats.includes(c.id) ? ' on' : ''}`} onClick={() => setCats(cats.includes(c.id) ? cats.filter((x) => x !== c.id) : [...cats, c.id])}>
@@ -147,7 +154,9 @@ export const Dashboard = () => {
               </div>
             </>
           )}
-          <h4>Options</h4>
+          <h4>
+            <Settings size={13} /> Options
+          </h4>
           <label className="row">
             <input type="checkbox" checked={archived} onChange={(e) => setArchived(e.target.checked)} /> Show archived
           </label>
@@ -159,7 +168,17 @@ export const Dashboard = () => {
             <div className="projects">
               {list.map((p) => (
                 <Link key={p.id} className="pcard" to={`/p/${p.slug}`}>
-                  <h3>{p.name}</h3>
+                  {p.has_banner ? <div className="pc-banner" style={{ backgroundImage: `url(/api/projects/${p.id}/banner?v=${p.updated_at})` }} /> : null}
+                  <div className="pc-body">
+                  <div className="pc-title">
+                    {p.has_logo ? <img src={`/api/projects/${p.id}/logo?v=${p.updated_at}`} alt="" /> : <span className="logo-fallback">{p.name[0]?.toUpperCase()}</span>}
+                    <h3 className="grow">{p.name}</h3>
+                    {p.repo_url && (
+                      <span title="Linked repository" className="muted">
+                        {/github\.com/i.test(p.repo_url) ? <Github size={15} /> : <LinkIcon size={15} />}
+                      </span>
+                    )}
+                  </div>
                   <p>{p.description || 'No description'}</p>
                   <div className="chips">
                     {p.category_ids.map((id) => {
@@ -171,11 +190,12 @@ export const Dashboard = () => {
                         </span>
                       ) : null;
                     })}
-                    {p.shared ? <span className="pill accent">Public link</span> : null}
-                    {p.archived ? <span className="pill">Archived</span> : null}
+                    {p.shared ? <span className="pill accent"><Lock size={11} /> Public link</span> : null}
+                    {p.archived ? <span className="pill"><Archive size={11} /> Archived</span> : null}
                   </div>
                   <div className="muted" style={{ fontSize: 12 }}>
-                    {p.pages} pages, updated {ago(p.updated_at)}
+                    <Book size={12} /> {p.pages} pages, updated {ago(p.updated_at)}
+                  </div>
                   </div>
                 </Link>
               ))}

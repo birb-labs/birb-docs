@@ -11,6 +11,8 @@ import { ProjectNav, sortItems } from '../components/ProjectNav';
 import { renderMarkdown } from '../lib/markdown';
 import { hydrateRich } from '../components/Rich';
 import { ProjectSettings } from './ProjectSettings';
+import { History as HistoryIcon, Pencil, Comment as CommentIcon, Download as DownloadIcon } from '../components/icons';
+import { applyTheme, type ThemePref } from '../lib/app';
 
 export const scopedCss = (css?: string) => (css?.trim() ? `.project-theme { ${css.replace(/@import[^;]*;?/gi, '')} }` : '');
 
@@ -217,19 +219,19 @@ const ItemView = ({ project, item, reloadProject, kind }: { project: Project; it
       {kind === 'page' ? <h1>{full.title}</h1> : <h1 style={{ fontFamily: 'var(--mono)', fontSize: 22 }}>{full.slug}</h1>}
       <div className="tools">
         <button className="btn btn-sm" onClick={() => setPanel(panel === 'comments' ? '' : 'comments')}>
-          Comments{rows.filter((r) => !r.parent_id && !r.resolved).length ? ` (${rows.filter((r) => !r.parent_id && !r.resolved).length})` : ''}
+          <CommentIcon size={14} /> Comments{rows.filter((r) => !r.parent_id && !r.resolved).length ? ` (${rows.filter((r) => !r.parent_id && !r.resolved).length})` : ''}
         </button>
         <button className="btn btn-sm" onClick={() => setPanel(panel === 'history' ? '' : 'history')}>
-          History
+          <HistoryIcon size={14} /> History
         </button>
         {kind === 'file' && (
           <button className="btn btn-sm" onClick={() => download(full.slug.split('/').pop() || 'file.txt', full.content ?? '')}>
-            Download
+            <DownloadIcon size={14} /> Download
           </button>
         )}
         {canWrite && (
           <button className="btn btn-sm btn-primary" onClick={() => setEditing(true)}>
-            Edit
+            <Pencil size={14} /> Edit
           </button>
         )}
       </div>
@@ -301,7 +303,8 @@ const ItemView = ({ project, item, reloadProject, kind }: { project: Project; it
 export const ProjectPage = () => {
   const { project: slug = '', '*': rest = '' } = useParams();
   const nav = useNavigate();
-  const { refresh } = useApp();
+  const { refresh, meta } = useApp();
+  const settingsCss = meta.settings?.default_theme_css ?? '';
   const [project, setProject] = useState<Project | null>(null);
   const [error, setError] = useState('');
   const [adding, setAdding] = useState<'page' | 'file' | null>(null);
@@ -320,6 +323,13 @@ export const ProjectPage = () => {
     load();
   }, [load]);
 
+  useEffect(() => {
+    const mode = project?.theme_mode;
+    if (mode !== 'light' && mode !== 'dark') return undefined;
+    applyTheme(mode, false);
+    return () => applyTheme((localStorage.getItem('bd-theme') as ThemePref) ?? 'system', false);
+  }, [project?.theme_mode]);
+
   if (error)
     return (
       <div className="page">
@@ -337,9 +347,13 @@ export const ProjectPage = () => {
   const item = isFile ? project.items.find((i) => i.kind === 'file' && i.slug === rest.slice(6)) : project.items.find((i) => i.kind === 'page' && i.slug === rest);
 
   return (
-    <div className="docs project-theme">
-      <style>{scopedCss(project.theme_css)}</style>
+    <div className="project-theme">
+      <style>{scopedCss(`${settingsCss}\n${project.theme_css}`)}</style>
+      {project.has_banner && <div className="hero" style={{ backgroundImage: `url(/api/projects/${project.id}/banner?v=${project.updated_at})` }} />}
+    <div className="docs">
       <ProjectNav
+        logoUrl={project.has_logo ? `/api/projects/${project.id}/logo?v=${project.updated_at}` : undefined}
+        repoUrl={project.repo_url}
         project={project}
         current={rest}
         canWrite={project.can.write}
@@ -383,6 +397,7 @@ export const ProjectPage = () => {
           }}
         />
       )}
+    </div>
     </div>
   );
 };

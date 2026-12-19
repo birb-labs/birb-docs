@@ -27,7 +27,16 @@ const Mermaid = ({ src }: { src: string }) => {
     let live = true;
     (async () => {
       const { default: mermaid } = await import('mermaid');
-      mermaid.initialize({ startOnLoad: false, theme: theme === 'dark' ? 'dark' : 'neutral', securityLevel: 'strict', fontFamily: 'inherit' });
+      await document.fonts?.ready;
+      const family = getComputedStyle(document.body).fontFamily;
+      mermaid.initialize({
+        startOnLoad: false,
+        theme: theme === 'dark' ? 'dark' : 'neutral',
+        securityLevel: 'strict',
+        fontFamily: family,
+        flowchart: { padding: 14, nodeSpacing: 40, rankSpacing: 48, wrappingWidth: 180, curve: 'basis' },
+        themeVariables: { fontSize: '14px', fontFamily: family },
+      });
       try {
         const { svg } = await mermaid.render(`mmd-${++mermaidSeq}`, src);
         if (live && ref.current) {

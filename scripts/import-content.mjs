@@ -24,7 +24,16 @@ const meta = JSON.parse(await readFile(join(dir, 'project.json'), 'utf8'));
 const existing = (await call('GET', '/projects')).find((p) => p.slug === meta.slug);
 const project = existing ?? (await call('POST', '/projects', { name: meta.name, slug: meta.slug, description: meta.description, template_id: meta.template ?? 'tpl-blank' }));
 const detail = await call('GET', `/projects/${project.id}`);
-if (meta.theme_css !== undefined) await call('PATCH', `/projects/${project.id}`, { theme_css: meta.theme_css, theme_mode: meta.theme_mode ?? 'auto', description: meta.description });
+const patch = { description: meta.description };
+if (meta.theme_css !== undefined) Object.assign(patch, { theme_css: meta.theme_css, theme_mode: meta.theme_mode ?? 'auto' });
+if (meta.repo_url !== undefined) patch.repo_url = meta.repo_url;
+for (const key of ['logo', 'banner']) {
+  if (!meta[`${key}_file`]) continue;
+  const file = meta[`${key}_file`];
+  const type = file.endsWith('.webp') ? 'webp' : file.endsWith('.png') ? 'png' : 'jpeg';
+  patch[key] = `data:image/${type};base64,${(await readFile(join(dir, file))).toString('base64')}`;
+}
+await call('PATCH', `/projects/${project.id}`, patch);
 
 const byKey = new Map(detail.items.map((i) => [`${i.kind}:${i.slug}`, i]));
 const upsert = async (kind, slug, title, content, position, parentSlug) => {

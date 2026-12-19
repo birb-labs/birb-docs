@@ -18,6 +18,9 @@ export interface ProjectRow {
   share_token: string | null;
   shared_at: number | null;
   archived: number;
+  repo_url: string;
+  logo: string | null;
+  banner: string | null;
   created_by: string | null;
   created_at: number;
   updated_at: number;

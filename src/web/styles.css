@@ -274,3 +274,55 @@ mark.cmt.flash { outline: 2px solid var(--warn); }
   .api-cols { grid-template-columns: 1fr; }
   .blk-comment { left: 4px; }
 }
+
+/* icons and segmented controls */
+.ico { flex: none; vertical-align: -3px; }
+.btn .ico, .tree-item .ico, .tabs .ico, .menu-pop .ico, .nav h5 .ico, .nav a .ico { margin-right: 0; }
+.seg { display: inline-flex; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; background: var(--bg-elev); }
+.seg button { display: grid; place-items: center; width: 32px; height: 32px; border: 0; background: none; color: var(--fg-muted); cursor: pointer; }
+.seg button:hover { color: var(--fg); background: var(--bg-subtle); }
+.seg button.on { background: var(--accent-soft); color: var(--accent); }
+.nav h5 { display: flex; align-items: center; gap: 6px; }
+.filters h4 { display: flex; align-items: center; gap: 6px; }
+.tabs button, .tabs a { display: inline-flex; align-items: center; gap: 6px; }
+.menu-pop a, .menu-pop button { gap: 10px; }
+.tree-item { gap: 8px; }
+.project-theme { background: var(--bg); color: var(--fg); }
+.docs.project-theme { background: var(--bg); }
+
+/* navigation tree */
+.nt-row { display: flex; align-items: center; gap: 2px; border-radius: 6px; }
+.nt-row:hover { background: var(--bg-subtle); }
+.nt-row .twist { width: 20px; height: 24px; display: grid; place-items: center; border: 0; background: none; color: var(--fg-muted); cursor: pointer; padding: 0; flex: none; }
+.nt-row .twist .ico { transition: transform 0.12s; }
+.nt-row .twist.open .ico { transform: rotate(90deg); }
+.nt-row .twist.empty { visibility: hidden; }
+.nav .nt-row > a, .nav .nt-row > button.label { flex: 1; min-width: 0; display: flex; align-items: center; gap: 7px; padding: 4px 6px; border-radius: 6px; color: var(--fg-muted); font-size: 14px; border: 0; background: none; text-align: left; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nav .nt-row > a:hover { background: none; color: var(--fg); }
+.nav .nt-row > a.on { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.nt-row.topic > a, .nt-row.topic > button.label { color: var(--fg); font-weight: 600; }
+.nt-row .gear { opacity: 0; border: 0; background: none; cursor: pointer; color: var(--fg-muted); padding: 2px 6px; }
+.nt-row:hover .gear { opacity: 1; }
+.nt-kids { margin-left: 10px; padding-left: 4px; border-left: 1px solid var(--border); }
+.nav .nt-file { font-family: var(--mono); font-size: 12.5px; }
+
+/* project hero and cards */
+.hero { position: relative; height: 150px; border-bottom: 1px solid var(--border); background: var(--bg-subtle) center / cover no-repeat; }
+.nav-head { display: flex; gap: 10px; align-items: center; padding: 0 8px 12px; }
+.nav-head img, .logo-fallback { width: 36px; height: 36px; border-radius: 8px; object-fit: cover; flex: none; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; font-weight: 700; }
+.nav-head b { display: block; line-height: 1.2; }
+.repo-link { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--fg-muted); }
+.pcard { padding: 0; overflow: hidden; }
+.pcard .pc-banner { height: 96px; background: var(--bg-subtle) center / cover no-repeat; border-bottom: 1px solid var(--border); position: relative; }
+.pcard .pc-body { padding: 14px 18px 16px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+.pcard .pc-title { display: flex; align-items: center; gap: 10px; }
+.pcard .pc-title img, .pcard .pc-title .logo-fallback { width: 28px; height: 28px; border-radius: 7px; object-fit: cover; }
+.media-row { display: flex; gap: 14px; align-items: center; margin-bottom: 16px; flex-wrap: wrap; }
+.media-row .thumb { width: 72px; height: 72px; border-radius: 12px; object-fit: cover; border: 1px solid var(--border); background: var(--bg-subtle); }
+.media-row .thumb.wide { width: 216px; height: 72px; }
+
+/* diagram labels: allow wrapping and keep text inside nodes */
+.mermaid-out svg { max-width: 100%; height: auto; }
+.mermaid-out .nodeLabel, .mermaid-out .edgeLabel, .mermaid-out .label { line-height: 1.35; }
+.mermaid-out foreignObject div { max-width: 220px; white-space: normal !important; text-align: center; }
+.mermaid-out .edgeLabel { padding: 2px 6px; }

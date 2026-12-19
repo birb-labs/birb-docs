@@ -3,8 +3,8 @@ import { get, patch, type Me, type Meta, type Project } from './api';
 
 export type ThemePref = 'system' | 'light' | 'dark';
 
-export const applyTheme = (pref: ThemePref) => {
-  localStorage.setItem('bd-theme', pref);
+export const applyTheme = (pref: ThemePref, persist = true) => {
+  if (persist) localStorage.setItem('bd-theme', pref);
   const dark = pref === 'dark' || (pref === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
 };
@@ -20,7 +20,7 @@ interface Ctx {
   setTheme: (t: ThemePref) => void;
 }
 
-export type ProjectSummary = Pick<Project, 'id' | 'slug' | 'name' | 'description' | 'group_id' | 'category_ids' | 'archived' | 'updated_at'> & { shared: number; pages: number };
+export type ProjectSummary = Pick<Project, 'id' | 'slug' | 'name' | 'description' | 'group_id' | 'category_ids' | 'archived' | 'updated_at'> & { shared: number; pages: number; has_logo: number; has_banner: number; repo_url: string };
 
 const empty: Meta = { groups: [], categories: [], templates: [] };
 const AppCtx = createContext<Ctx>(null as unknown as Ctx);
