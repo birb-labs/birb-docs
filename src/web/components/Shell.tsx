@@ -3,7 +3,7 @@ import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { get, post, RANK } from '../lib/api';
 import { useApp } from '../lib/app';
 import { Avatar, Menu } from './ui';
-import { Logout, Monitor, Moon, Search as SearchIcon, Shield, Sun, User as UserIcon } from './icons';
+import { Box, Cpu, Folder, Laptop, Logout, Monitor, Moon, Search as SearchIcon, Shield, Sun, User as UserIcon } from './icons';
 import type { ThemePref } from '../lib/app';
 
 export const Logo = () => (
@@ -117,6 +117,13 @@ export const Shell = () => {
         <Link to="/" className="brand">
           <Logo /> Birb Docs
         </Link>
+        <nav className="sections" aria-label="Sections">
+          {([['/', 'Projects', Folder], ['/tech', 'Technologies', Cpu], ['/devices', 'Devices', Laptop], ['/third-party', 'Third-party', Box]] as const).map(([to, label, Icon]) => (
+            <Link key={to} to={to} className={(to === '/' ? loc.pathname === '/' || loc.pathname.startsWith('/p/') : loc.pathname.startsWith(to)) ? 'on' : ''}>
+              <Icon size={15} /> <span>{label}</span>
+            </Link>
+          ))}
+        </nav>
         <div className="grow" />
         <button className="btn" onClick={() => setSearching(true)} aria-label="Search">
           <SearchIcon size={14} /> Search <span className="muted">Ctrl K</span>

@@ -1,3 +1,4 @@
+import { KINDS } from './store';
 import { Hono } from 'hono';
 import { hashPassword } from './crypto';
 import { RANK, accessibleProjects, requireRole } from './perm';
@@ -209,10 +210,10 @@ admin.delete('/grants/:id', async (c) => {
 
 admin.post('/project-groups', async (c) => {
   await requireGlobal(c.env.DB, c.get('user'));
-  const b = await c.req.json<{ name: string; parent_id?: string | null }>();
+  const b = await c.req.json<{ name: string; parent_id?: string | null; kind?: string }>();
   if (!(b.name ?? '').trim()) throw new HttpError(400, 'A name is required');
   const id = uid();
-  await c.env.DB.prepare('INSERT INTO project_groups (id, name, parent_id, position) VALUES (?, ?, ?, (SELECT COALESCE(MAX(position), 0) + 1 FROM project_groups))').bind(id, b.name.trim(), b.parent_id ?? null).run();
+  await c.env.DB.prepare('INSERT INTO project_groups (id, name, parent_id, position, kind) VALUES (?, ?, ?, (SELECT COALESCE(MAX(position), 0) + 1 FROM project_groups), ?)').bind(id, b.name.trim(), b.parent_id ?? null, KINDS.includes(b.kind ?? '') ? b.kind : 'project').run();
   return c.json({ id }, 201);
 });
 
@@ -244,11 +245,11 @@ admin.delete('/project-groups/:id', async (c) => {
 
 admin.post('/categories', async (c) => {
   await requireGlobal(c.env.DB, c.get('user'));
-  const b = await c.req.json<{ name: string; color?: string }>();
+  const b = await c.req.json<{ name: string; color?: string; kind?: string }>();
   if (!(b.name ?? '').trim()) throw new HttpError(400, 'A name is required');
   const id = uid();
   try {
-    await c.env.DB.prepare('INSERT INTO categories (id, name, color) VALUES (?, ?, ?)').bind(id, b.name.trim(), /^#[0-9a-f]{6}$/i.test(b.color ?? '') ? b.color : '#6b7280').run();
+    await c.env.DB.prepare('INSERT INTO categories (id, name, color, kind) VALUES (?, ?, ?, ?)').bind(id, b.name.trim(), /^#[0-9a-f]{6}$/i.test(b.color ?? '') ? b.color : '#6b7280', KINDS.includes(b.kind ?? '') ? b.kind : 'project').run();
   } catch {
     throw new HttpError(409, 'That category already exists');
   }

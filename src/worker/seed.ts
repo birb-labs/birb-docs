@@ -17,8 +17,8 @@ const run = async (db: D1Database) => {
   await db.batch(
     BUILTIN_TEMPLATES.map((t) =>
       db
-        .prepare('INSERT INTO templates (id, name, description, builtin, payload, created_at) VALUES (?, ?, ?, 1, ?, ?) ON CONFLICT(id) DO UPDATE SET name = excluded.name, description = excluded.description, payload = excluded.payload')
-        .bind(t.id, t.name, t.description, JSON.stringify(t.payload), now()),
+        .prepare('INSERT INTO templates (id, name, description, builtin, payload, created_at, kind) VALUES (?, ?, ?, 1, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET name = excluded.name, description = excluded.description, payload = excluded.payload, kind = excluded.kind')
+        .bind(t.id, t.name, t.description, JSON.stringify(t.payload), now(), t.kind ?? 'project'),
     ),
   );
 };

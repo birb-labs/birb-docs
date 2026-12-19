@@ -20,7 +20,7 @@ export interface ProjectRow {
   archived: number;
   repo_url: string;
   logo: string | null;
-  banner: string | null;
+  kind: string;
   created_by: string | null;
   created_at: number;
   updated_at: number;

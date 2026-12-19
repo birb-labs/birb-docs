@@ -1,23 +1,25 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ago, post, RANK } from '../lib/api';
 import { useApp } from '../lib/app';
+import { sectionOf, type Kind } from '../lib/sections';
 import { Alert, Field, Modal, useAsync } from '../components/ui';
 import { Archive, Book, Folder, FolderTree, Github, Grid, Lock, Plus, Search, Tag, Link as LinkIcon, Settings } from '../components/icons';
 
-const NewProject = ({ onClose }: { onClose: () => void }) => {
+const NewProject = ({ onClose, kind }: { onClose: () => void; kind: Kind }) => {
   const { meta, refresh } = useApp();
   const nav = useNavigate();
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
-  const [template, setTemplate] = useState('tpl-blank');
+  const templates = meta.templates.filter((t) => (t.kind ?? 'project') === kind);
+  const [template, setTemplate] = useState(templates[0]?.id ?? 'tpl-blank');
   const [group, setGroup] = useState('');
   const [cats, setCats] = useState<string[]>([]);
   const { busy, error, run } = useAsync();
   const create = (e: React.FormEvent) => {
     e.preventDefault();
     run(async () => {
-      const p = await post('/projects', { name, description, template_id: template, group_id: group || null, category_ids: cats });
+      const p = await post('/projects', { name, description, template_id: template, kind, group_id: group || null, category_ids: cats });
       await refresh();
       nav(`/p/${p.slug}`);
     });
@@ -34,27 +36,27 @@ const NewProject = ({ onClose }: { onClose: () => void }) => {
         </Field>
         <Field label="Template">
           <select value={template} onChange={(e) => setTemplate(e.target.value)}>
-            {meta.templates.map((t) => (
+            {templates.map((t) => (
               <option key={t.id} value={t.id}>
                 {t.name}
               </option>
             ))}
           </select>
         </Field>
-        <div className="muted" style={{ marginTop: -8, marginBottom: 14, fontSize: 13 }}>{meta.templates.find((t) => t.id === template)?.description}</div>
+        <div className="muted" style={{ marginTop: -8, marginBottom: 14, fontSize: 13 }}>{templates.find((t) => t.id === template)?.description}</div>
         <Field label="Group">
           <select value={group} onChange={(e) => setGroup(e.target.value)}>
             <option value="">No group</option>
-            {meta.groups.map((g) => (
+            {meta.groups.filter((g) => g.kind === kind).map((g) => (
               <option key={g.id} value={g.id}>
                 {g.name}
               </option>
             ))}
           </select>
         </Field>
-        {meta.categories.length > 0 && (
+        {meta.categories.some((c) => c.kind === kind) && (
           <div className="chips" style={{ marginBottom: 14 }}>
-            {meta.categories.map((c) => (
+            {meta.categories.filter((c) => c.kind === kind).map((c) => (
               <button type="button" key={c.id} className={`chip${cats.includes(c.id) ? ' on' : ''}`} onClick={() => setCats(cats.includes(c.id) ? cats.filter((x) => x !== c.id) : [...cats, c.id])}>
                 <span className="dot" style={{ ['--c' as any]: c.color }} />
                 {c.name}
@@ -71,25 +73,33 @@ const NewProject = ({ onClose }: { onClose: () => void }) => {
   );
 };
 
-export const Dashboard = () => {
+export const Dashboard = ({ kind }: { kind: Kind }) => {
+  const sec = sectionOf(kind);
   const { me, meta, projects } = useApp();
+  const groups = meta.groups.filter((g) => g.kind === kind);
+  const categories = meta.categories.filter((c) => c.kind === kind);
   const [q, setQ] = useState('');
   const [group, setGroup] = useState<string | null>(null);
   const [cats, setCats] = useState<string[]>([]);
   const [archived, setArchived] = useState(false);
   const [creating, setCreating] = useState(false);
+  useEffect(() => {
+    setGroup(null);
+    setCats([]);
+  }, [kind]);
 
   const descendants = useMemo(() => {
     if (!group) return null;
     const ids = new Set([group]);
     for (let grew = true; grew; ) {
       grew = false;
-      for (const g of meta.groups) if (g.parent_id && ids.has(g.parent_id) && !ids.has(g.id)) (ids.add(g.id), (grew = true));
+      for (const g of groups) if (g.parent_id && ids.has(g.parent_id) && !ids.has(g.id)) (ids.add(g.id), (grew = true));
     }
     return ids;
-  }, [group, meta.groups]);
+  }, [group, groups]);
 
   const list = projects.filter((p) => {
+    if (p.kind !== kind) return false;
     if (!archived && p.archived) return false;
     if (descendants && !(p.group_id && descendants.has(p.group_id))) return false;
     if (cats.length && !cats.every((c) => p.category_ids.includes(c))) return false;
@@ -98,7 +108,7 @@ export const Dashboard = () => {
   });
 
   const renderTree = (parent: string | null, depth = 0): React.ReactNode =>
-    meta.groups
+    groups
       .filter((g) => g.parent_id === parent)
       .map((g) => (
         <div key={g.id}>
@@ -113,12 +123,12 @@ export const Dashboard = () => {
     <div className="page">
       <div className="page-head">
         <div className="grow">
-          <h1>Projects</h1>
-          <div className="muted">{projects.length} available to you</div>
+          <h1>{sec.label}</h1>
+          <div className="muted">{projects.filter((p) => p.kind === kind).length} available to you</div>
         </div>
         {me && RANK[me.user.role] >= RANK.admin && (
           <button className="btn btn-primary" onClick={() => setCreating(true)}>
-            <Plus size={14} /> New project
+            <Plus size={14} /> New {sec.single}
           </button>
         )}
       </div>
@@ -128,7 +138,7 @@ export const Dashboard = () => {
             <Search size={13} /> Search
           </h4>
           <input type="search" placeholder="Filter projects" value={q} onChange={(e) => setQ(e.target.value)} />
-          {meta.groups.length > 0 && (
+          {groups.length > 0 && (
             <>
               <h4>
                 <FolderTree size={13} /> Groups
@@ -139,13 +149,13 @@ export const Dashboard = () => {
               {renderTree(null)}
             </>
           )}
-          {meta.categories.length > 0 && (
+          {categories.length > 0 && (
             <>
               <h4>
                 <Tag size={13} /> Categories
               </h4>
               <div className="chips">
-                {meta.categories.map((c) => (
+                {categories.map((c) => (
                   <button key={c.id} className={`chip${cats.includes(c.id) ? ' on' : ''}`} onClick={() => setCats(cats.includes(c.id) ? cats.filter((x) => x !== c.id) : [...cats, c.id])}>
                     <span className="dot" style={{ ['--c' as any]: c.color }} />
                     {c.name}
@@ -163,12 +173,11 @@ export const Dashboard = () => {
         </aside>
         <section>
           {list.length === 0 ? (
-            <div className="card muted">No projects match.</div>
+            <div className="card muted">{sec.empty}</div>
           ) : (
             <div className="projects">
               {list.map((p) => (
                 <Link key={p.id} className="pcard" to={`/p/${p.slug}`}>
-                  {p.has_banner ? <div className="pc-banner" style={{ backgroundImage: `url(/api/projects/${p.id}/banner?v=${p.updated_at})` }} /> : null}
                   <div className="pc-body">
                   <div className="pc-title">
                     {p.has_logo ? <img src={`/api/projects/${p.id}/logo?v=${p.updated_at}`} alt="" /> : <span className="logo-fallback">{p.name[0]?.toUpperCase()}</span>}
@@ -203,7 +212,7 @@ export const Dashboard = () => {
           )}
         </section>
       </div>
-      {creating && <NewProject onClose={() => setCreating(false)} />}
+      {creating && <NewProject kind={kind} onClose={() => setCreating(false)} />}
     </div>
   );
 };

@@ -3,6 +3,7 @@ import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { ago, del, get, patch, post, put, RANK } from '../lib/api';
 import { useApp } from '../lib/app';
 import { Alert, Avatar, confirmBox, Field, Modal, useAsync } from '../components/ui';
+import { SECTIONS, type Kind } from '../lib/sections';
 import { CodeEditor } from '../components/CodeEditor';
 import { FolderTree, Settings, Tag, Template, Users as UsersIcon, User as UserIcon, Folder, Plus } from '../components/icons';
 
@@ -351,6 +352,7 @@ const Groups = () => {
 
 const Organization = () => {
   const { meta, refresh } = useApp();
+  const [kind, setKind] = useState<Kind>('project');
   const [name, setName] = useState('');
   const [parent, setParent] = useState('');
   const [cat, setCat] = useState('');
@@ -358,7 +360,7 @@ const Organization = () => {
   const { error, run } = useAsync();
   const tree = (p: string | null, depth = 0): React.ReactNode =>
     meta.groups
-      .filter((g) => g.parent_id === p)
+      .filter((g) => g.kind === kind && g.parent_id === p)
       .map((g) => (
         <div key={g.id}>
           <div className="row" style={{ paddingLeft: depth * 20, marginBottom: 6 }}>
@@ -383,6 +385,13 @@ const Organization = () => {
   return (
     <>
       <Alert>{error}</Alert>
+      <div className="seg" style={{ marginBottom: 16 }}>
+        {SECTIONS.map((x) => (
+          <button key={x.kind} className={kind === x.kind ? 'on' : ''} onClick={() => (setKind(x.kind), setParent(''))} style={{ width: 'auto', padding: '0 14px' }}>
+            {x.label}
+          </button>
+        ))}
+      </div>
       <div className="dash" style={{ gridTemplateColumns: '1fr 1fr' }}>
         <section>
           <h3 className="row"><FolderTree size={17} /> Project groups</h3>
@@ -391,20 +400,20 @@ const Organization = () => {
             <input placeholder="Group name" value={name} onChange={(e) => setName(e.target.value)} style={{ maxWidth: 200 }} />
             <select value={parent} onChange={(e) => setParent(e.target.value)} style={{ width: 'auto' }}>
               <option value="">Top level</option>
-              {meta.groups.map((g) => (
+              {meta.groups.filter((g) => g.kind === kind).map((g) => (
                 <option key={g.id} value={g.id}>
                   Inside {g.name}
                 </option>
               ))}
             </select>
-            <button className="btn btn-primary" disabled={!name.trim()} onClick={() => run(async () => (await post('/admin/project-groups', { name, parent_id: parent || null }), setName(''), await refresh()))}>
+            <button className="btn btn-primary" disabled={!name.trim()} onClick={() => run(async () => (await post('/admin/project-groups', { name, parent_id: parent || null, kind }), setName(''), await refresh()))}>
               Add
             </button>
           </div>
         </section>
         <section>
           <h3 className="row"><Tag size={17} /> Categories</h3>
-          {meta.categories.map((c) => (
+          {meta.categories.filter((c) => c.kind === kind).map((c) => (
             <div className="row" key={c.id} style={{ marginBottom: 6 }}>
               <span className="dot" style={{ ['--c' as any]: c.color }} />
               <span className="grow">{c.name}</span>
@@ -416,7 +425,7 @@ const Organization = () => {
           <div className="row" style={{ marginTop: 14 }}>
             <input placeholder="Category name" value={cat} onChange={(e) => setCat(e.target.value)} style={{ maxWidth: 200 }} />
             <input type="color" value={color} onChange={(e) => setColor(e.target.value)} style={{ width: 44, padding: 2 }} aria-label="Color" />
-            <button className="btn btn-primary" disabled={!cat.trim()} onClick={() => run(async () => (await post('/admin/categories', { name: cat, color }), setCat(''), await refresh()))}>
+            <button className="btn btn-primary" disabled={!cat.trim()} onClick={() => run(async () => (await post('/admin/categories', { name: cat, color, kind }), setCat(''), await refresh()))}>
               Add
             </button>
           </div>

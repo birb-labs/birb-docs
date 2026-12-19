@@ -63,3 +63,7 @@ export const FileIcon = ({ name, size = 15 }: { name: string; size?: number }) =
   const Cmp = name.startsWith('.') && !name.includes('.', 1) ? Cog : (FILE_ICONS[ext] ?? File);
   return <Cmp size={size} />;
 };
+
+export const Cpu = base(<><rect x="5" y="5" width="14" height="14" rx="2" /><rect x="9" y="9" width="6" height="6" /><path d="M9 1v4M15 1v4M9 19v4M15 19v4M1 9h4M1 15h4M19 9h4M19 15h4" /></>);
+export const Laptop = base(<><rect x="4" y="4" width="16" height="12" rx="2" /><path d="M2 20h20" /></>);
+export const Box = base(<><path d="M21 8 12 3 3 8v8l9 5 9-5z" /><path d="m3 8 9 5 9-5M12 13v8" /></>);

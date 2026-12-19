@@ -28,7 +28,7 @@ const TOOLS: Tool[] = [
     schema: obj({ query: S('Text to look for in the name or description') }),
     run: async (db, user, a) => {
       const access = await accessibleProjects(db, user);
-      const rows = await db.prepare('SELECT id, slug, name, description, group_id, updated_at FROM projects ORDER BY name').all<{ id: string; name: string; description: string }>();
+      const rows = await db.prepare('SELECT id, slug, name, description, kind, group_id, updated_at FROM projects ORDER BY name').all<{ id: string; name: string; description: string }>();
       const q = typeof a.query === 'string' ? a.query.toLowerCase() : '';
       return rows.results.filter((p) => (access === 'all' || access.has(p.id)) && (!q || `${p.name} ${p.description}`.toLowerCase().includes(q)));
     },
@@ -45,10 +45,10 @@ const TOOLS: Tool[] = [
   {
     name: 'create_project',
     description: 'Create a project (admins only). Optionally start from a template id.',
-    schema: obj({ name: S('Project name'), description: S('Short description'), template_id: S('Template id from list_templates') }, ['name']),
+    schema: obj({ name: S('Project name'), description: S('Short description'), template_id: S('Template id from list_templates'), kind: S('Section: project, tech, device or third_party') }, ['name']),
     run: async (db, user, a) => {
       if (!roleAllows(user, 'manage')) throw new HttpError(403, 'Only admins can create projects');
-      const p = await createProject(db, user, { name: str(a.name, 'name'), description: a.description as string | undefined, template_id: a.template_id as string | undefined });
+      const p = await createProject(db, user, { name: str(a.name, 'name'), description: a.description as string | undefined, template_id: a.template_id as string | undefined, kind: a.kind as string | undefined });
       if ((await accessibleProjects(db, user)) !== 'all') await db.prepare('INSERT OR IGNORE INTO grants (id, subject_type, subject_id, target_type, target_id) VALUES (?, ?, ?, ?, ?)').bind(uid(), 'user', user.id, 'project', p.id).run();
       return { id: p.id, slug: p.slug };
     },

@@ -349,7 +349,6 @@ export const ProjectPage = () => {
   return (
     <div className="project-theme">
       <style>{scopedCss(`${settingsCss}\n${project.theme_css}`)}</style>
-      {project.has_banner && <div className="hero" style={{ backgroundImage: `url(/api/projects/${project.id}/banner?v=${project.updated_at})` }} />}
     <div className="docs">
       <ProjectNav
         logoUrl={project.has_logo ? `/api/projects/${project.id}/logo?v=${project.updated_at}` : undefined}

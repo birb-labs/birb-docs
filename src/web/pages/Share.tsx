@@ -52,7 +52,6 @@ export const Share = () => {
       </header>
       <div className="project-theme">
         <style>{scopedCss(data.project.theme_css)}</style>
-        {data.project.has_banner && <div className="hero" style={{ backgroundImage: `url(/api/public/${token}/banner)` }} />}
       <div className="docs">
         <ProjectNav project={nav} current={page?.slug ?? ''} canWrite={false} canManage={false} prefix="/share" logoUrl={data.project.has_logo ? `/api/public/${token}/logo` : undefined} repoUrl={data.project.repo_url} />
         {page ? <DocView key={page.id} base={`/share/${token}`} content={page.content ?? ''} canProxy={false} /> : <div className="main">This project has no pages yet.</div>}

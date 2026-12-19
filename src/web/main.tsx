@@ -27,7 +27,10 @@ createRoot(document.getElementById('root')!).render(
           <Route path="/login" element={<Login />} />
           <Route path="/share/:token/*" element={<Share />} />
           <Route element={<Guard />}>
-            <Route index element={<Dashboard />} />
+            <Route index element={<Dashboard kind="project" />} />
+            <Route path="/tech" element={<Dashboard kind="tech" />} />
+            <Route path="/devices" element={<Dashboard kind="device" />} />
+            <Route path="/third-party" element={<Dashboard kind="third_party" />} />
             <Route path="/p/:project/*" element={<ProjectPage />} />
             <Route path="/admin/*" element={<Admin />} />
             <Route path="/profile/*" element={<Profile />} />

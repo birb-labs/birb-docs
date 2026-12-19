@@ -71,7 +71,7 @@ const General = ({ project, reload, onDeleted, meta }: { project: Project; reloa
       <Field label="Group">
         <select value={group} onChange={(e) => setGroup(e.target.value)}>
           <option value="">No group</option>
-          {meta.groups.map((g) => (
+          {meta.groups.filter((g) => g.kind === project.kind).map((g) => (
             <option key={g.id} value={g.id}>
               {g.name}
             </option>
@@ -79,7 +79,7 @@ const General = ({ project, reload, onDeleted, meta }: { project: Project; reloa
         </select>
       </Field>
       <div className="chips" style={{ marginBottom: 14 }}>
-        {meta.categories.map((c) => (
+        {meta.categories.filter((c) => c.kind === project.kind).map((c) => (
           <button key={c.id} className={`chip${cats.includes(c.id) ? ' on' : ''}`} onClick={() => setCats(cats.includes(c.id) ? cats.filter((x) => x !== c.id) : [...cats, c.id])}>
             <span className="dot" style={{ ['--c' as any]: c.color }} />
             {c.name}
@@ -279,10 +279,9 @@ const Timeline = ({ project, reload }: { project: Project; reload: () => Promise
 
 const Media = ({ project, reload }: { project: Project; reload: () => Promise<void> }) => {
   const logo = useRef<HTMLInputElement>(null);
-  const banner = useRef<HTMLInputElement>(null);
   const { busy, error, run } = useAsync();
   const v = project.updated_at;
-  const pick = (key: 'logo' | 'banner', w: number, h: number) => (e: React.ChangeEvent<HTMLInputElement>) => {
+  const pick = (key: 'logo', w: number, h: number) => (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
     e.target.value = '';
     if (f) run(async () => (await patch(`/projects/${project.id}`, { [key]: await resizeImage(f, w, h) }), await reload()));
@@ -301,24 +300,6 @@ const Media = ({ project, reload }: { project: Project; reload: () => Promise<vo
             </button>
             {project.has_logo && (
               <button className="btn btn-sm btn-danger" disabled={busy} onClick={() => run(async () => (await patch(`/projects/${project.id}`, { logo: null }), await reload()))}>
-                Remove
-              </button>
-            )}
-          </div>
-        </div>
-      </div>
-      <div className="media-row">
-        {project.has_banner ? <img className="thumb wide" src={`/api/projects/${project.id}/banner?v=${v}`} alt="" /> : <span className="thumb wide" />}
-        <div>
-          <b>Banner</b>
-          <div className="muted" style={{ fontSize: 12 }}>Shown on the project card and above the documentation.</div>
-          <div className="row" style={{ marginTop: 6 }}>
-            <input ref={banner} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={pick('banner', 1200, 600)} />
-            <button className="btn btn-sm" disabled={busy} onClick={() => banner.current?.click()}>
-              <ImageIcon size={14} /> Choose image
-            </button>
-            {project.has_banner && (
-              <button className="btn btn-sm btn-danger" disabled={busy} onClick={() => run(async () => (await patch(`/projects/${project.id}`, { banner: null }), await reload()))}>
                 Remove
               </button>
             )}

@@ -20,7 +20,7 @@ interface Ctx {
   setTheme: (t: ThemePref) => void;
 }
 
-export type ProjectSummary = Pick<Project, 'id' | 'slug' | 'name' | 'description' | 'group_id' | 'category_ids' | 'archived' | 'updated_at'> & { shared: number; pages: number; has_logo: number; has_banner: number; repo_url: string };
+export type ProjectSummary = Pick<Project, 'id' | 'slug' | 'name' | 'description' | 'group_id' | 'category_ids' | 'archived' | 'updated_at'> & { shared: number; pages: number; has_logo: number; kind: string; repo_url: string };
 
 const empty: Meta = { groups: [], categories: [], templates: [] };
 const AppCtx = createContext<Ctx>(null as unknown as Ctx);

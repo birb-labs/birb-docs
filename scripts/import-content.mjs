@@ -27,7 +27,7 @@ const detail = await call('GET', `/projects/${project.id}`);
 const patch = { description: meta.description };
 if (meta.theme_css !== undefined) Object.assign(patch, { theme_css: meta.theme_css, theme_mode: meta.theme_mode ?? 'auto' });
 if (meta.repo_url !== undefined) patch.repo_url = meta.repo_url;
-for (const key of ['logo', 'banner']) {
+for (const key of ['logo']) {
   if (!meta[`${key}_file`]) continue;
   const file = meta[`${key}_file`];
   const type = file.endsWith('.webp') ? 'webp' : file.endsWith('.png') ? 'png' : 'jpeg';

@@ -68,16 +68,16 @@ export interface Project {
   archived: number;
   repo_url: string;
   has_logo: boolean;
-  has_banner: boolean;
+  kind: string;
   updated_at: number;
   items: Item[];
   can: { write: boolean; manage: boolean };
 }
 
 export interface Meta {
-  groups: { id: string; name: string; parent_id: string | null; position: number }[];
-  categories: { id: string; name: string; color: string }[];
-  templates: { id: string; name: string; description: string; builtin: number }[];
+  groups: { id: string; name: string; parent_id: string | null; position: number; kind: string }[];
+  categories: { id: string; name: string; color: string; kind: string }[];
+  templates: { id: string; name: string; description: string; builtin: number; kind: string }[];
   settings?: Record<string, string>;
 }
 

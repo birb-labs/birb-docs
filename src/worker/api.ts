@@ -5,6 +5,7 @@ import { requireAuth } from './session';
 import {
   applyTemplate,
   createProject,
+  KINDS,
   deleteItem,
   exportTemplate,
   getItem,
@@ -31,9 +32,9 @@ const checkContent = (s?: string) => {
 api.get('/meta', async (c) => {
   const db = c.env.DB;
   const [groups, categories, templates] = await Promise.all([
-    db.prepare('SELECT id, name, parent_id, position FROM project_groups ORDER BY position, name').all(),
-    db.prepare('SELECT id, name, color FROM categories ORDER BY name').all(),
-    db.prepare('SELECT id, name, description, builtin FROM templates ORDER BY builtin DESC, name').all(),
+    db.prepare('SELECT id, name, parent_id, position, kind FROM project_groups ORDER BY position, name').all(),
+    db.prepare('SELECT id, name, color, kind FROM categories ORDER BY name').all(),
+    db.prepare('SELECT id, name, description, builtin, kind FROM templates ORDER BY builtin DESC, name').all(),
   ]);
   return c.json({ groups: groups.results, categories: categories.results, templates: templates.results, settings: await publicSettings(db) });
 });
@@ -42,7 +43,7 @@ api.get('/projects', async (c) => {
   const user = c.get('user');
   const access = await accessibleProjects(c.env.DB, user);
   const rows = await c.env.DB.prepare(
-    `SELECT p.id, p.slug, p.name, p.description, p.group_id, p.archived, p.repo_url, p.logo IS NOT NULL AS has_logo, p.banner IS NOT NULL AS has_banner, p.share_token IS NOT NULL AS shared, p.updated_at,
+    `SELECT p.id, p.slug, p.name, p.description, p.group_id, p.archived, p.repo_url, p.logo IS NOT NULL AS has_logo, p.kind, p.share_token IS NOT NULL AS shared, p.updated_at,
        (SELECT COUNT(*) FROM items i WHERE i.project_id = p.id AND i.kind = 'page' AND i.deleted_at IS NULL) AS pages
      FROM projects p ORDER BY p.name`,
   ).all<{ id: string }>();
@@ -70,11 +71,10 @@ api.get('/projects/:p', async (c) => {
     c.env.DB.prepare('SELECT category_id FROM project_categories WHERE project_id = ?').bind(project.id).all<{ category_id: string }>(),
   ]);
   const user = c.get('user');
-  const { share_token, logo, banner, ...rest } = project;
+  const { share_token, logo, ...rest } = project;
   return c.json({
     ...rest,
     has_logo: !!logo,
-    has_banner: !!banner,
     category_ids: cats.results.map((r) => r.category_id),
     items,
     can: { write: roleAllows(user, 'write'), manage: roleAllows(user, 'manage') },
@@ -92,13 +92,14 @@ api.patch('/projects/:p', async (c) => {
   if (typeof b.name === 'string' && b.name.trim()) set('name', b.name.trim());
   if (typeof b.description === 'string') set('description', b.description.slice(0, 500));
   if (b.group_id !== undefined) set('group_id', b.group_id || null);
+  if (typeof b.kind === 'string' && KINDS.includes(b.kind)) set('kind', b.kind);
   if (typeof b.archived === 'number') set('archived', b.archived ? 1 : 0);
   if (typeof b.repo_url === 'string') {
     const url = b.repo_url.trim();
     if (url && !/^https:\/\/[^\s]+$/i.test(url)) throw new HttpError(400, 'The repository link must start with https://');
     set('repo_url', url.slice(0, 300));
   }
-  for (const [key, max] of [['logo', 200_000], ['banner', 700_000]] as const) {
+  for (const [key, max] of [['logo', 200_000]] as const) {
     const v = b[key];
     if (v === null) set(key, null);
     else if (typeof v === 'string') {
@@ -144,7 +145,6 @@ const sendImage = (value: string | null) => {
 };
 
 api.get('/projects/:p/logo', async (c) => sendImage((await loadProject(c.env.DB, c.get('user'), c.req.param('p'), 'read')).logo));
-api.get('/projects/:p/banner', async (c) => sendImage((await loadProject(c.env.DB, c.get('user'), c.req.param('p'), 'read')).banner));
 
 api.post('/projects/:p/share', async (c) => {
   const project = await loadProject(c.env.DB, c.get('user'), c.req.param('p'), 'manage');
@@ -311,10 +311,10 @@ api.post('/projects/:p/apply-template', async (c) => {
 });
 
 export const publicApi = new Hono<AppEnv>();
-publicApi.get('/:token/:img{logo|banner}', async (c) => {
-  const project = await c.env.DB.prepare('SELECT logo, banner FROM projects WHERE share_token = ?').bind(c.req.param('token')).first<{ logo: string | null; banner: string | null }>();
+publicApi.get('/:token/logo', async (c) => {
+  const project = await c.env.DB.prepare('SELECT logo FROM projects WHERE share_token = ?').bind(c.req.param('token')).first<{ logo: string | null }>();
   if (!project) throw new HttpError(404, 'This link is not available');
-  return sendImage(c.req.param('img') === 'logo' ? project.logo : project.banner);
+  return sendImage(project.logo);
 });
 
 publicApi.get('/:token', async (c) => {
@@ -322,7 +322,7 @@ publicApi.get('/:token', async (c) => {
   if (!project) throw new HttpError(404, 'This link is not available');
   const items = await listItems(c.env.DB, project.id, true);
   return c.json({
-    project: { name: project.name, description: project.description, repo_url: project.repo_url, has_logo: !!project.logo, has_banner: !!project.banner, theme_css: project.theme_css, theme_mode: project.theme_mode, updated_at: project.updated_at },
+    project: { name: project.name, description: project.description, repo_url: project.repo_url, has_logo: !!project.logo, theme_css: project.theme_css, theme_mode: project.theme_mode, updated_at: project.updated_at },
     items: items.map(({ id, kind, parent_id, slug, title, position, content, updated_at }) => ({ id, kind, parent_id, slug, title, position, content, updated_at })),
   });
 });

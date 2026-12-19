@@ -224,10 +224,12 @@ export const exportTemplate = async (db: D1Database, projectId: string): Promise
   };
 };
 
+export const KINDS = ['project', 'tech', 'device', 'third_party'];
+
 export const createProject = async (
   db: D1Database,
   user: User,
-  input: { name: string; slug?: string; description?: string; group_id?: string | null; category_ids?: string[]; template_id?: string },
+  input: { name: string; slug?: string; description?: string; group_id?: string | null; category_ids?: string[]; template_id?: string; kind?: string },
 ) => {
   const name = (input.name ?? '').trim();
   if (!name) throw new HttpError(400, 'A name is required');
@@ -235,7 +237,7 @@ export const createProject = async (
   const id = uid();
   const slug = await uniqueProjectSlug(db, input.slug ?? name);
   await db.batch([
-    db.prepare('INSERT INTO projects (id, slug, name, description, group_id, template_id, created_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)').bind(id, slug, name, input.description ?? '', input.group_id ?? null, input.template_id ?? null, user.id, at, at),
+    db.prepare('INSERT INTO projects (id, slug, name, description, group_id, template_id, kind, created_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').bind(id, slug, name, input.description ?? '', input.group_id ?? null, input.template_id ?? null, KINDS.includes(input.kind ?? '') ? input.kind : 'project', user.id, at, at),
     ...(input.category_ids ?? []).map((cid) => db.prepare('INSERT OR IGNORE INTO project_categories (project_id, category_id) VALUES (?, ?)').bind(id, cid)),
   ]);
   const project = (await db.prepare('SELECT * FROM projects WHERE id = ?').bind(id).first<ProjectRow>())!;
